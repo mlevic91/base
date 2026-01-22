@@ -1,0 +1,37 @@
+# Laravel
+backend/vendor
+backend/node_modules
+backend/public/storage
+backend/storage/*.key
+backend.env
+backend/Homestead.yaml
+backend/Homestead.json
+backend/.vscode
+
+# Laravel log and cache files
+backend/storage/logs
+backend/storage/framework/cache
+backend/storage/framework/sessions
+backend/storage/framework/views
+
+# Laravel compiled files
+backend/bootstrap/cache
+
+# IDE specific files
+.idea
+*.iml
+*.sublime-project
+*.sublime-workspace
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# npm debug log
+npm-debug.log*
+
+# Vite build output
+/backend/dist
+# Docker
+*.log
+.docker

@@ -1,42 +1,86 @@
 FROM php:8.1-fpm
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
+# -----------------------------
+# System dependencies
+# -----------------------------
+RUN apt-get update --fix-missing && apt-get install -y \
     git \
     curl \
     libpng-dev \
     libonig-dev \
     libxml2-dev \
     zip \
-    unzip
+    unzip \
+    libssl-dev \
+    pkg-config \
+    zlib1g-dev \
+    libcurl4-openssl-dev \
+    libpcre2-dev \
+    libevent-dev \
+    nodejs \
+    npm \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
-# Clear cache
-RUN apt-get clean && rm -rf /var/lib/apt/lists/*
+# -----------------------------
+# PHP extensions
+# -----------------------------
+RUN docker-php-ext-install \
+    pdo_mysql \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    gd
 
-# Install PHP extensions
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd
+# -----------------------------
+# Swoole
+# -----------------------------
+RUN pecl install swoole \
+    && docker-php-ext-enable swoole
 
-# Get latest Composer
+# -----------------------------
+# Composer
+# -----------------------------
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Set working directory
+# -----------------------------
+# Working directory
+# -----------------------------
 WORKDIR /var/www
 
-# Copy existing application directory contents
-COPY . /var/www
+# -----------------------------
+# Copy source code
+# -----------------------------
+COPY ./backend /var/www/backend
+COPY ./frontend /var/www/frontend
 
-# Copy environment file
-COPY .env.example .env
-
-# Install PHP dependencies
-RUN composer install
-
-# Generate application key
+# -----------------------------
+# Backend dependencies
+# -----------------------------
+WORKDIR /var/www/backend
+RUN composer install --no-interaction --prefer-dist
 RUN php artisan key:generate
 
-# Change ownership of our applications
-RUN chown -R www-data:www-data /var/www
+# -----------------------------
+# Frontend dependencies
+# -----------------------------
+WORKDIR /var/www/frontend
+RUN npm install
+RUN npm install vite --save-dev
 
-# Expose port 9000 and start php-fpm server
-EXPOSE 9000
-CMD ["php-fpm"]
+# Make vite available in PATH
+ENV PATH="/var/www/frontend/node_modules/.bin:$PATH"
+
+# Verify vite
+RUN vite --version
+
+# -----------------------------
+# Ports
+# -----------------------------
+EXPOSE 8000 3000
+
+# -----------------------------
+# Startup
+# -----------------------------
+CMD ["sh", "-c", "php /var/www/backend/artisan serve --host=0.0.0.0 --port=8000 & npm run dev --prefix /var/www/frontend -- --host 0.0.0.0 --port 3000"]
